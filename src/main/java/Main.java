@@ -11,7 +11,6 @@ public class Main {
             }
             if (userInput.startsWith("echo")){
                 System.out.println(userInput.substring(5));
-                System.out.print("$ ");
                 break;
             }
             else{

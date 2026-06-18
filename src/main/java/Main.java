@@ -9,8 +9,12 @@ public class Main {
             if (userInput.equals("exit")){
                 break;
             }
+            if (userInput.startsWith("echo")){
+                System.out.println(userInput.substring(5));
+            }
             System.out.println(userInput + ": command not found");
             
         }
+        sc.close();
     }
 }

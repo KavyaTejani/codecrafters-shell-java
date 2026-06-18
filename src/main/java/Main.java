@@ -5,6 +5,6 @@ public class Main {
         System.out.print("$ ");
         Scanner sc = new Scanner(System.in);
         String userInput = sc.nextLine();
-        System.out.print(userInput + ": command not found");
+        System.out.println(userInput + ": command not found");
     }
 }

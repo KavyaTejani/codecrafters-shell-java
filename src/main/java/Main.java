@@ -9,7 +9,7 @@ public class Main {
             if (userInput.equals("exit")){
                 break;
             }
-            if (userInput.startsWith("echo")){
+            else if (userInput.startsWith("echo")){
                 System.out.println(userInput.substring(5));
             }
             else{

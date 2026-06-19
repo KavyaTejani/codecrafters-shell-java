@@ -13,33 +13,40 @@ public class Main {
             else if (userInput.startsWith("echo")){
                 System.out.println(userInput.substring(5));
             }
-            else if (userInput.startsWith("type")){
+            else if (userInput.startsWith("type ")){
               String command = userInput.substring(5);
-              if(command.equals("exit")||command.equals("echo")||command.equals("type")){
+              if(command.equals("exit")||
+                 command.equals("echo")||
+                 command.equals("type")){
+
                 System.out.println(command + " is a shell builtin");
+              
               }
               else{
-                System.out.println(command + ": not found");
+                String path = System.getenv("PATH");
+                String[] directories = path.split(":");
+                
+                boolean found = false;
+
+                for(String dir : directories){
+                  File file = new File(dir, command);
+
+                  if(file.isFile() && file.canExecute()){
+                    System.out.println(command + " is " + file.getAbsolutePath());
+                    found = true;
+                    break;
+                  }
+                  
+                }
+                if (!found){
+                  System.out.println(command + ": not found");
+                }
               }
             }
             else{
-              String path = System.getenv("PATH");
-              String[] directories = path.split(":");
-              for(String dir : directories{
-                File file = new File(dir, command);
-                boolean found = false;
-
-                if (file.isFile() && file.canExecute()){
-                  System.out.pritnln(command + "is" + file.getAbsolutePath());
-                  found = true;
-                  break;
-                }
-              }
-              if (!found){
-                System.out.println(command + ": not found");
-              }
+              System.out.println(userInput + ": command not found");
             }
         }
         sc.close();
     }
-};
+}

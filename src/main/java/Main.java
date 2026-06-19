@@ -1,4 +1,5 @@
 import java.util.Scanner;
+import java.io.File;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -22,7 +23,21 @@ public class Main {
               }
             }
             else{
-            System.out.println(userInput + ": command not found");
+              String path = System.getenv("PATH");
+              String[] directories = path.split(":");
+              for(String dir : directories{
+                File file = new File(dir, command);
+                boolean found = false;
+
+                if (file.isFile() && file.canExecute()){
+                  System.out.pritnln(command + "is" + file.getAbsolutePath());
+                  found = true;
+                  break;
+                }
+              }
+              if (!found){
+                System.out.println(command + ": not found");
+              }
             }
         }
         sc.close();

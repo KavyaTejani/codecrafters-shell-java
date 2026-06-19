@@ -54,7 +54,7 @@ public class Main {
                 pb.inheritIO();
 
                 Process process = pb.start();
-                pb.waitFor();
+                process.waitFor();
               }
               else{
                 System.out.println(command + ": command not found");

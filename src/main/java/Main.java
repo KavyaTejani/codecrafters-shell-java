@@ -1,5 +1,7 @@
 import java.util.Scanner;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -44,9 +46,50 @@ public class Main {
               }
             }
             else{
-              System.out.println(userInput + ": command not found");
+              String[] parts = userInput.split(" ");
+              String command = parts[0];
+
+              String executablePath = findExecutable(command);
+
+              if (executablePath != null){
+                List<String> commandLine = new ArrayList<>();
+                commandLine.add(executablePath);
+
+                for(int i = 0;i < parts.length;i++){
+                  commandLine.add(parts[i]);
+                }
+
+                ProcessBuilder pb = new ProcessBuilder(commandLine);
+                pb.inheritIO();
+
+                Process process = pb.start();
+                process.waitFor();
+
+              }
+              else{
+                System.out.println(command + ": command not found");
+              }
             }
         }
         sc.close();
+    }
+
+    private static String findExecutable(String command){
+      String path = System.getenv("PATH");
+
+      if (path == null){
+        return null;
+      }
+
+      String directories = path.split(":");
+
+      for(String dir : directories){
+        File file = new File(dir, command);
+
+        if (file.isFile() && file.canExecute()){
+          return file.getAbsolutePath();
+        }
+      }
+      return null;
     }
 }

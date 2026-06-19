@@ -1,7 +1,5 @@
 import java.util.Scanner;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -52,19 +50,11 @@ public class Main {
               String executablePath = findExecutable(command);
 
               if (executablePath != null){
-                List<String> commandLine = new ArrayList<>();
-                commandLine.add(executablePath);
-
-                for(int i = 1;i < parts.length;i++){
-                  commandLine.add(parts[i]);
-                }
-
-                ProcessBuilder pb = new ProcessBuilder(commandLine);
+                ProcessBuilder pb = new ProcessBuilder(parts);
                 pb.inheritIO();
 
                 Process process = pb.start();
-                process.waitFor();
-
+                pb.waitFor();
               }
               else{
                 System.out.println(command + ": command not found");

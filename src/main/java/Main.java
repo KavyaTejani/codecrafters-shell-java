@@ -55,7 +55,7 @@ public class Main {
                 List<String> commandLine = new ArrayList<>();
                 commandLine.add(executablePath);
 
-                for(int i = 0;i < parts.length;i++){
+                for(int i = 1;i < parts.length;i++){
                   commandLine.add(parts[i]);
                 }
 
@@ -81,7 +81,7 @@ public class Main {
         return null;
       }
 
-      String directories = path.split(":");
+      String[] directories = path.split(":");
 
       for(String dir : directories){
         File file = new File(dir, command);

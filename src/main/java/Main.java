@@ -13,14 +13,13 @@ public class Main {
                 System.out.println(userInput.substring(5));
             }
             else if (userInput.startsWith("type")){
-                if(userInput.equals("type exit") || 
-                    userInput.equals("type echo") || 
-                    userInput.equals("type type")){
-                        System.out.println(userInput + " is a shell builtin");
-                    }
-                else{
-                    System.out.println(userInput + ": not found");
-                }
+              String command = userInput.substring(5);
+              if(command.equals("exit")||command.equals("echo")||command.equals("type")){
+                System.out.println(command + "is a shell builtin");
+              }
+              else{
+                System.out.println(command + ": not found");
+              }
             }
             else{
             System.out.println(userInput + ": command not found");
@@ -28,4 +27,4 @@ public class Main {
         }
         sc.close();
     }
-}
+};

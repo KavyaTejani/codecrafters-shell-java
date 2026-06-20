@@ -86,7 +86,7 @@ public class Main {
             else{
               List<String> parts = parseArguments(userInput);
 
-              String command = parts.get[0];
+              String command = parts.get(0);
 
               String executablePath = findExecutable(command);
 

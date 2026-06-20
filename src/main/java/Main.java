@@ -358,7 +358,7 @@ public class Main {
   }
   private static int findStderrRedirect(List<String> parts) {
     for (int i = 0; i < parts.size(); i++) {
-        if (parts.get(i).equals("2>") || parts.get(i),equals("2>>")) {
+        if (parts.get(i).equals("2>") || parts.get(i).equals("2>>")) {
             return i;
         }
     }

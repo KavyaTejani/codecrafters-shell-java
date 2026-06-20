@@ -55,6 +55,10 @@ public class Main {
               String targetDir = userInput.substring(3);
 
               File dir;
+              
+              if (targetDir.equals("~")){
+                targetDir = System.getenv("HOME") + targetDir.substring(1);
+              }
 
               if (targetDir.startsWith("/")) {
                 dir = new File(targetDir).getCanonicalFile();

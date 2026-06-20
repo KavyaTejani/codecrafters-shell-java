@@ -20,7 +20,13 @@ public class Main {
 
               int stdoutRedirect = findStdoutRedirect(tokens);
               int stderrRedirect = findStderrRedirect(tokens);
+              if (stderrRedirect != -1) {
+                String errorFile = tokens.get(stderrRedirect + 1);
 
+                try (java.io.PrintWriter ignored = new java.io.PrintWriter(errorFile)) {
+        
+                }
+            }
               int endIndex = tokens.size();
 
               if (stdoutRedirect != -1) {

@@ -16,14 +16,26 @@ public class Main {
                 break;
             }
             else if (userInput.startsWith("echo")){
-                List<String> tokens = parseArguments(userInput);
+              List<String> tokens = parseArguments(userInput);
 
-                if (tokens.size() > 1) {
-                  System.out.println(String.join(" ", tokens.subList(1, tokens.size())));
+              int redirectIndex = findStdoutRedirect(tokens);
+
+              String output;
+
+              if (redirectIndex == -1) {
+                output = tokens.size() > 1 ? String.join(" ", tokens.subList(1, tokens.size())) : "";
+
+                System.out.println(output);
+              }
+              else {
+                output = redirectIndex > 1 ? String.join(" ", tokens.subList(1, redirectIndex)) : "";
+
+                String fileName = tokens.get(redirectIndex + 1);
+
+                try (java.io.PrintWriter writer = new java.io.PrintWriter(fileName)) {
+                  writer.println(output);
                 }
-                else{
-                  System.out.println();
-                }
+              }
             }
             else if (userInput.startsWith("type ")){
               String command = userInput.substring(5);
@@ -91,10 +103,26 @@ public class Main {
               String executablePath = findExecutable(command);
 
               if (executablePath != null){
-                ProcessBuilder pb = new ProcessBuilder(parts);
-                pb.directory(new File(currentDirectory));
-                pb.inheritIO();
+                int redirectIndex = findStdoutRedirect(parts);
 
+                ProcessBuilder pb;
+
+                if (redirectIndex != -1) {
+                  String outputFile = parts.get(redirectIndex + 1);
+
+                  List<String> commandParts = new ArrayList<>(parts.subList(0, redirectIndex));
+
+                  pb = new ProcessBuilder(commandParts);
+
+                  pb.redirectOutput(new File(outputFile));
+
+                  pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                }
+                else {
+                  pb = new ProcessBuilder(parts);
+                  pb.inheritIO();
+                }
+                pb.directory(new File(currentDirectory));
                 Process process = pb.start();
                 process.waitFor();
               }
@@ -181,7 +209,25 @@ public class Main {
                 current.setLength(0);
             }
         }
+        if (!inSingleQuote && !inDoubleQuote && (c == '>')) {
+          if (current.length() > 0) {
+            tokens.add(current.toString());
+            current.setLength(0);
+          }
 
+          tokens.add(">");
+          continue;
+        }
+        if (!inSingleQuote && !inDoubleQuote && c == '1' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
+          if (current.length() > 0) {
+          tokens.add(current.toString());
+          current.setLength(0);
+          }
+
+          tokens.add("1>");
+          i++;
+          continue;
+        }
         else {
             current.append(c);
         }
@@ -192,5 +238,15 @@ public class Main {
     }
 
     return tokens;
+  }
+  private static int findStdoutRedirect(List<String> parts) {
+    for (int i = 0; i < parts.size(); i++) {
+        String token = parts.get(i);
+
+        if (token.equals(">") || token.equals("1>")) {
+            return i;
+        }
+    }
+    return -1;
   }
 }

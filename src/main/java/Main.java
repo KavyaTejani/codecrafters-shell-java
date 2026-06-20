@@ -1,5 +1,7 @@
 import java.util.Scanner;
 import java.io.File;
+import java.util.List;
+import java.util.ArrayList;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -14,7 +16,14 @@ public class Main {
                 break;
             }
             else if (userInput.startsWith("echo")){
-                System.out.println(userInput.substring(5));
+                List<String> tokens = parseArguments(userInput);
+
+                if (tokens.size() > 1) {
+                  System.out.println(String.join(" ", tokens.subList(1, tokens.size())));
+                }
+                else{
+                  System.out.println();
+                }
             }
             else if (userInput.startsWith("type ")){
               String command = userInput.substring(5);
@@ -56,7 +65,7 @@ public class Main {
 
               File dir;
               
-              if (targetDir.equals("~")){
+              if (targetDir.startsWith("~")){
                 targetDir = System.getenv("HOME") + targetDir.substring(1);
               }
 
@@ -75,8 +84,9 @@ public class Main {
               }
             }            
             else{
-              String[] parts = userInput.split(" ");
-              String command = parts[0];
+              List<String> parts = parseArguments(userInput);
+
+              String command = parts.get[0];
 
               String executablePath = findExecutable(command);
 
@@ -114,4 +124,33 @@ public class Main {
       }
       return null;
     }
+    private static List<String> parseArguments(String input) {
+    List<String> tokens = new ArrayList<>();
+
+    StringBuilder current = new StringBuilder();
+    boolean inSingleQuote = false;
+
+    for (int i = 0; i < input.length(); i++) {
+        char c = input.charAt(i);
+
+        if (c == '\'') {
+            inSingleQuote = !inSingleQuote;
+        }
+        else if (Character.isWhitespace(c) && !inSingleQuote) {
+            if (current.length() > 0) {
+                tokens.add(current.toString());
+                current.setLength(0);
+            }
+        }
+        else {
+            current.append(c);
+        }
+    }
+
+    if (current.length() > 0) {
+        tokens.add(current.toString());
+    }
+
+    return tokens;
+}
 }

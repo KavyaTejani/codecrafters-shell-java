@@ -15,22 +15,28 @@ public class Main {
             if (userInput.equals("exit")){
                 break;
             }
-            else if (userInput.startsWith("echo")){
+            else if (userInput.startsWith("echo")) {
               List<String> tokens = parseArguments(userInput);
 
-              int redirectIndex = findStdoutRedirect(tokens);
+              int stdoutRedirect = findStdoutRedirect(tokens);
+              int stderrRedirect = findStderrRedirect(tokens);
 
-              String output;
+              int endIndex = tokens.size();
 
-              if (redirectIndex == -1) {
-                output = tokens.size() > 1 ? String.join(" ", tokens.subList(1, tokens.size())) : "";
+              if (stdoutRedirect != -1) {
+                endIndex = stdoutRedirect;
+              }
 
+              if (stderrRedirect != -1) {
+                endIndex = Math.min(endIndex, stderrRedirect);
+              }
+
+              String output = endIndex > 1 ? String.join(" ", tokens.subList(1, endIndex)) : "";
+              if (stdoutRedirect == -1) {
                 System.out.println(output);
               }
               else {
-                output = redirectIndex > 1 ? String.join(" ", tokens.subList(1, redirectIndex)) : "";
-
-                String fileName = tokens.get(redirectIndex + 1);
+                String fileName = tokens.get(stdoutRedirect + 1);
 
                 try (java.io.PrintWriter writer = new java.io.PrintWriter(fileName)) {
                   writer.println(output);

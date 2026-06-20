@@ -104,7 +104,7 @@ public class Main {
 
               if (executablePath != null){
                 int stdoutRedirect = findStdoutRedirect(parts);
-                int stderrRedirect = findStderrRedirect(tokens);
+                int stderrRedirect = findStderrRedirect(parts);
 
                 ProcessBuilder pb;
 

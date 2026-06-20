@@ -131,19 +131,35 @@ public class Main {
 
     boolean inSingleQuote = false;
     boolean inDoubleQuote = false;
+    boolean escaping = false;
 
     for (int i = 0; i < input.length(); i++) {
         char c = input.charAt(i);
 
+        if (escaping) {
+            current.append(c);
+            escaping = false;
+            continue;
+        }
+
+        if (!inSingleQuote && !inDoubleQuote && c == '\\') {
+            escaping = true;
+            continue;
+        }
+
         if (c == '\'' && !inDoubleQuote) {
             inSingleQuote = !inSingleQuote;
+            continue;
         }
-        else if (c == '"' && !inSingleQuote) {
+
+        if (c == '"' && !inSingleQuote) {
             inDoubleQuote = !inDoubleQuote;
+            continue;
         }
-        else if (Character.isWhitespace(c)
-                 && !inSingleQuote
-                 && !inDoubleQuote) {
+
+        if (Character.isWhitespace(c)
+            && !inSingleQuote
+            && !inDoubleQuote) {
 
             if (current.length() > 0) {
                 tokens.add(current.toString());

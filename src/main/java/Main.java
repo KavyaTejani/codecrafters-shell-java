@@ -103,20 +103,32 @@ public class Main {
               String executablePath = findExecutable(command);
 
               if (executablePath != null){
-                int redirectIndex = findStdoutRedirect(parts);
+                int stdoutRedirect = findStdoutRedirect(parts);
+                int stderrRedirect = findStderrRedirect(tokens);
 
                 ProcessBuilder pb;
 
-                if (redirectIndex != -1) {
-                  String outputFile = parts.get(redirectIndex + 1);
+                if (stdoutRedirect != -1) {
 
-                  List<String> commandParts = new ArrayList<>(parts.subList(0, redirectIndex));
+                String outputFile = parts.get(stdoutRedirect + 1);
 
-                  pb = new ProcessBuilder(commandParts);
+                List<String> commandParts = new ArrayList<>(parts.subList(0, stdoutRedirect));
 
-                  pb.redirectOutput(new File(outputFile));
+                pb = new ProcessBuilder(commandParts);
 
-                  pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                pb.redirectOutput(new File(outputFile));
+                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                }
+                else if (stderrRedirect != -1) {
+
+                String errorFile = parts.get(stderrRedirect + 1);
+
+                List<String> commandParts = new ArrayList<>(parts.subList(0, stderrRedirect));
+
+                pb = new ProcessBuilder(commandParts);
+
+                pb.redirectError(new File(errorFile));
+                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 }
                 else {
                   pb = new ProcessBuilder(parts);
@@ -211,8 +223,17 @@ public class Main {
 
             continue;
         }
+        if (!inSingleQuote && !inDoubleQuote && c == '2' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
+          if (current.length() > 0) {
+            tokens.add(current.toString());
+            current.setLength(0);
+          }
 
-        // Handle 1>
+          tokens.add("2>");
+          i++;
+          continue;
+        }
+        
         if (!inSingleQuote
                 && !inDoubleQuote
                 && c == '1'
@@ -229,7 +250,6 @@ public class Main {
             continue;
         }
 
-        // Handle >
         if (!inSingleQuote
                 && !inDoubleQuote
                 && c == '>') {
@@ -256,6 +276,14 @@ public class Main {
         String token = parts.get(i);
 
         if (token.equals(">") || token.equals("1>")) {
+            return i;
+        }
+    }
+    return -1;
+  }
+  private static int findStderrRedirect(List<String> parts) {
+    for (int i = 0; i < parts.size(); i++) {
+        if (parts.get(i).equals("2>")) {
             return i;
         }
     }

@@ -416,10 +416,6 @@ public class Main {
         || command.equals("cd");
   }
 
-  // Runs a builtin as one stage of a pipeline, writing its output to `out`
-  // instead of always going to System.out. Builtins don't read stdin in this
-  // shell, so whatever was piped into this stage is simply discarded - this
-  // matches real bash, where echo/pwd/type/cd never consume piped input either.
   private static void runBuiltinForPipeline(List<String> commandParts, String currentDirectory, java.io.PrintStream out) throws Exception {
     String command = commandParts.get(0);
 
@@ -451,8 +447,6 @@ public class Main {
       }
     }
     else if (command.equals("cd")) {
-      // Like real bash, a cd inside a pipeline runs in its own stage and
-      // does not change the parent shell's working directory.
       if (commandParts.size() < 2) {
         return;
       }
@@ -474,68 +468,147 @@ public class Main {
       }
     }
   }
-
-  // Runs a pipeline of 2 or more commands (dual-command, mixed with
-  // builtins, or multi-command - all handled by the same general logic).
-  // Each stage's output is fully buffered and fed as the next stage's
-  // input; only the first stage's stdin is connected to the real terminal,
-  // and only the last stage's stdout is connected to the real terminal.
   private static void runPipeline(List<List<String>> commands, String currentDirectory) throws Exception {
+    if (commands == null || commands.isEmpty()) {
+        return;
+    }
+
+    for (List<String> commandParts : commands) {
+        if (commandParts.isEmpty()) {
+            return;
+        }
+    }
+
+    boolean allExternal = true;
+    for (List<String> commandParts : commands) {
+        if (isBuiltin(commandParts.get(0))) {
+            allExternal = false;
+            break;
+        }
+    }
+
+    if (allExternal) {
+        List<Process> processes = new ArrayList<>();
+        List<Thread> pumpThreads = new ArrayList<>();
+
+        for (int i = 0; i < commands.size(); i++) {
+            List<String> commandParts = commands.get(i);
+            String command = commandParts.get(0);
+
+            if (findExecutable(command) == null) {
+                System.out.println(command + ": command not found");
+                return;
+            }
+
+            ProcessBuilder pb = new ProcessBuilder(commandParts);
+            pb.directory(new File(currentDirectory));
+            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+            if (i == 0) {
+                pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+            }
+
+            processes.add(pb.start());
+        }
+
+        for (int i = 0; i < processes.size() - 1; i++) {
+            Process left = processes.get(i);
+            Process right = processes.get(i + 1);
+
+            Thread t = new Thread(() -> {
+                try (java.io.InputStream in = left.getInputStream();
+                     java.io.OutputStream out = right.getOutputStream()) {
+                    in.transferTo(out);
+                } catch (java.io.IOException ignored) {
+                }
+            });
+
+            t.start();
+            pumpThreads.add(t);
+        }
+
+        Thread lastOut = new Thread(() -> {
+            Process last = processes.get(processes.size() - 1);
+            try (java.io.InputStream in = last.getInputStream()) {
+                in.transferTo(System.out);
+            } catch (java.io.IOException ignored) {
+            }
+        });
+
+        lastOut.start();
+        pumpThreads.add(lastOut);
+
+        for (Process process : processes) {
+            process.waitFor();
+        }
+        for (Thread t : pumpThreads) {
+            t.join();
+        }
+        return;
+    }
+
+    // Fallback for pipelines that contain builtins.
+    // This keeps your existing builtin pipeline behavior intact.
     byte[] inputForNext = null;
 
     for (int idx = 0; idx < commands.size(); idx++) {
-      List<String> commandParts = commands.get(idx);
-      boolean isLast = (idx == commands.size() - 1);
-      String command = commandParts.get(0);
+        List<String> commandParts = commands.get(idx);
+        boolean isLast = idx == commands.size() - 1;
+        String command = commandParts.get(0);
 
-      java.io.ByteArrayOutputStream captured = isLast ? null : new java.io.ByteArrayOutputStream();
+        if (isBuiltin(command)) {
+            java.io.ByteArrayOutputStream captured = isLast ? null : new java.io.ByteArrayOutputStream();
+            java.io.PrintStream out = isLast ? System.out : new java.io.PrintStream(captured);
 
-      if (isBuiltin(command)) {
-        java.io.PrintStream out = isLast ? System.out : new java.io.PrintStream(captured);
-        runBuiltinForPipeline(commandParts, currentDirectory, out);
-      }
-      else {
+            runBuiltinForPipeline(commandParts, currentDirectory, out);
+
+            out.flush();
+            if (captured != null) {
+                out.close();
+                inputForNext = captured.toByteArray();
+            }
+            continue;
+        }
+
         if (findExecutable(command) == null) {
-          System.out.println(command + ": command not found");
-          return;
+            System.out.println(command + ": command not found");
+            return;
         }
 
         ProcessBuilder pb = new ProcessBuilder(commandParts);
         pb.directory(new File(currentDirectory));
         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
 
-        if (inputForNext == null) {
-          pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
-        }
-        if (isLast) {
-          pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        if (idx == 0) {
+            pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
         }
 
         Process process = pb.start();
 
         if (inputForNext != null) {
-          byte[] inputBytes = inputForNext;
-          Thread writer = new Thread(() -> {
-            try {
-              process.getOutputStream().write(inputBytes);
-              process.getOutputStream().close();
-            } catch (java.io.IOException e) {
-              // Downstream process may have exited early; safe to ignore.
-            }
-          });
-          writer.start();
+            byte[] bytes = inputForNext;
+            Thread writer = new Thread(() -> {
+                try (java.io.OutputStream out = process.getOutputStream()) {
+                    out.write(bytes);
+                    out.flush();
+                } catch (java.io.IOException ignored) {
+                }
+            });
+            writer.start();
+            writer.join();
+        } else {
+            process.getOutputStream().close();
         }
 
-        if (!isLast) {
-          captured.write(process.getInputStream().readAllBytes());
+        if (isLast) {
+            try (java.io.InputStream in = process.getInputStream()) {
+                in.transferTo(System.out);
+            }
+        } else {
+            inputForNext = process.getInputStream().readAllBytes();
         }
 
         process.waitFor();
-      }
-
-      if (!isLast) {
-        inputForNext = captured.toByteArray();
-      }
     }
-  }
+}
 }

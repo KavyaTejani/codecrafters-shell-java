@@ -51,18 +51,25 @@ public class Main {
             else if (userInput.equals("pwd")){
               System.out.println(currentDirectory);
             }
-            else if (userInput.startsWith("cd")){
+            else if (userInput.startsWith("cd ")) {
               String targetDir = userInput.substring(3);
 
-              File dir = new File(targetDir);
-              
-              if (dir.exists() && dir.isDirectory()){
-                currentDirectory = dir.getCanonicalPath();
+              File dir;
+
+              if (targetDir.startsWith("/")) {
+                dir = new File(targetDir).getCanonicalFile();
+              } 
+              else {
+                dir = new File(currentDirectory, targetDir).getCanonicalFile();
               }
-              else{
+
+              if (dir.exists() && dir.isDirectory()) {
+                currentDirectory = dir.getAbsolutePath();
+              } 
+              else {
                 System.out.println("cd: " + targetDir + ": No such file or directory");
               }
-            }
+            }            
             else{
               String[] parts = userInput.split(" ");
               String command = parts[0];

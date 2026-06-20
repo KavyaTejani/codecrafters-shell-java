@@ -147,6 +147,21 @@ public class Main {
             continue;
         }
 
+        if (inDoubleQuote && c == '\\') {
+          if (i + 1 < input.length()) {
+            char next = input.charAt(i + 1);
+
+            if (next == '"' || next == '\\') {
+              current.append(next);
+              i++;
+              continue;
+            }
+          }
+
+          current.append('\\');
+          continue;
+        }
+
         if (c == '\'' && !inDoubleQuote) {
             inSingleQuote = !inSingleQuote;
             continue;
@@ -166,6 +181,7 @@ public class Main {
                 current.setLength(0);
             }
         }
+
         else {
             current.append(c);
         }

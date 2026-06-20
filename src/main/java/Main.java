@@ -17,7 +17,8 @@ public class Main {
               String command = userInput.substring(5);
               if(command.equals("exit")||
                  command.equals("echo")||
-                 command.equals("type")){
+                 command.equals("type")||
+                 command.equals("pwd"){
 
                 System.out.println(command + " is a shell builtin");
               
@@ -42,6 +43,9 @@ public class Main {
                   System.out.println(command + ": not found");
                 }
               }
+            }
+            else if (userInput.equals("pwd")){
+              System.out.println(System.getProperty("user.dir"));
             }
             else{
               String[] parts = userInput.split(" ");

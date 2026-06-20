@@ -52,7 +52,7 @@ public class Main {
               System.out.println(currentDirectory);
             }
             else if (userInput.startsWith("cd")){
-              String targetDir = useerInput.substring(3);
+              String targetDir = userInput.substring(3);
 
               File dir = new File(targetDir);
               

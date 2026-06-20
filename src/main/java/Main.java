@@ -152,7 +152,7 @@ public class Main {
       }
       return null;
     }
-    private static List<String> parseArguments(String input) {
+   private static List<String> parseArguments(String input) {
     List<String> tokens = new ArrayList<>();
 
     StringBuilder current = new StringBuilder();
@@ -176,18 +176,18 @@ public class Main {
         }
 
         if (inDoubleQuote && c == '\\') {
-          if (i + 1 < input.length()) {
-            char next = input.charAt(i + 1);
+            if (i + 1 < input.length()) {
+                char next = input.charAt(i + 1);
 
-            if (next == '"' || next == '\\') {
-              current.append(next);
-              i++;
-              continue;
+                if (next == '"' || next == '\\') {
+                    current.append(next);
+                    i++;
+                    continue;
+                }
             }
-          }
 
-          current.append('\\');
-          continue;
+            current.append('\\');
+            continue;
         }
 
         if (c == '\'' && !inDoubleQuote) {
@@ -201,36 +201,49 @@ public class Main {
         }
 
         if (Character.isWhitespace(c)
-            && !inSingleQuote
-            && !inDoubleQuote) {
+                && !inSingleQuote
+                && !inDoubleQuote) {
 
             if (current.length() > 0) {
                 tokens.add(current.toString());
                 current.setLength(0);
             }
-        }
-        if (!inSingleQuote && !inDoubleQuote && (c == '>')) {
-          if (current.length() > 0) {
-            tokens.add(current.toString());
-            current.setLength(0);
-          }
 
-          tokens.add(">");
-          continue;
+            continue;
         }
-        if (!inSingleQuote && !inDoubleQuote && c == '1' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
-          if (current.length() > 0) {
-          tokens.add(current.toString());
-          current.setLength(0);
-          }
 
-          tokens.add("1>");
-          i++;
-          continue;
+        // Handle 1>
+        if (!inSingleQuote
+                && !inDoubleQuote
+                && c == '1'
+                && i + 1 < input.length()
+                && input.charAt(i + 1) == '>') {
+
+            if (current.length() > 0) {
+                tokens.add(current.toString());
+                current.setLength(0);
+            }
+
+            tokens.add("1>");
+            i++;
+            continue;
         }
-        else {
-            current.append(c);
+
+        // Handle >
+        if (!inSingleQuote
+                && !inDoubleQuote
+                && c == '>') {
+
+            if (current.length() > 0) {
+                tokens.add(current.toString());
+                current.setLength(0);
+            }
+
+            tokens.add(">");
+            continue;
         }
+
+        current.append(c);
     }
 
     if (current.length() > 0) {
@@ -238,8 +251,7 @@ public class Main {
     }
 
     return tokens;
-  }
-  private static int findStdoutRedirect(List<String> parts) {
+}  private static int findStdoutRedirect(List<String> parts) {
     for (int i = 0; i < parts.size(); i++) {
         String token = parts.get(i);
 

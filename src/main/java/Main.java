@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Scanner;
+import java.util.concurrent.TimeUnit;
 
 public class Main {
     static class Job {
@@ -346,35 +347,58 @@ public class Main {
         return null;
     }
 
-    private static void reapJobs(ArrayList<Job> jobsList, boolean isJobsCommand) {
-        int totalJobs = jobsList.size();
-        ArrayList<Job> completedJobs = new ArrayList<>();
+   
+private static void reapJobs(ArrayList<Job> jobsList, boolean isJobsCommand) {
+    int totalJobs = jobsList.size();
+    ArrayList<Job> completedJobs = new ArrayList<>();
 
-        for (int i = 0; i < totalJobs; i++) {
-            Job job = jobsList.get(i);
-            char marker = ' ';
+    for (int i = 0; i < totalJobs; i++) {
+        Job job = jobsList.get(i);
 
-            if (i == totalJobs - 1) {
-                marker = '+';
-            } else if (i == totalJobs - 2) {
-                marker = '-';
-            }
-
-            if (!job.process.isAlive()) {
-                String doneCmd = job.command;
-                if (doneCmd.endsWith("&")) {
-                    doneCmd = doneCmd.substring(0, doneCmd.length() - 1).trim();
-                }
-                System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", doneCmd);
-                completedJobs.add(job);
-            } else if (isJobsCommand) {
-                System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
-            }
+        char marker = ' ';
+        if (i == totalJobs - 1) {
+            marker = '+';
+        } else if (i == totalJobs - 2) {
+            marker = '-';
         }
 
-        jobsList.removeAll(completedJobs);
+        boolean finished = false;
+
+        try {
+            finished = job.process.waitFor(0, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        if (finished) {
+            String doneCmd = job.command;
+            if (doneCmd.endsWith("&")) {
+                doneCmd = doneCmd.substring(0, doneCmd.length() - 1).trim();
+            }
+
+            System.out.printf("[%d]%c  %-20s %s\n",
+                    job.id,
+                    marker,
+                    "Done",
+                    doneCmd);
+
+            completedJobs.add(job);
+        } else if (isJobsCommand) {
+            String runningCmd = job.command;
+            if (runningCmd.endsWith("&")) {
+                runningCmd = runningCmd.substring(0, runningCmd.length() - 1).trim();
+            }
+
+            System.out.printf("[%d]%c  %-20s %s\n",
+                    job.id,
+                    marker,
+                    "Running",
+                    runningCmd);
+        }
     }
 
+    jobsList.removeAll(completedJobs);
+} 
     private static String runBuiltinForPipeline(String[] parts, Path currentDirectory) {
         String cmd = parts[0];
         if (cmd.equals("echo")) {

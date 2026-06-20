@@ -60,7 +60,7 @@ public class Main {
                 currentDirectory = dir.getCanonicalPath();
               }
               else{
-                System.out.println("cd" + targetDir + ": No such file or directory");
+                System.out.println("cd: " + targetDir + ": No such file or directory");
               }
             }
             else{

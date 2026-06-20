@@ -43,8 +43,9 @@ public class Main {
               }
               else {
                 String fileName = tokens.get(stdoutRedirect + 1);
+                boolean append = isAppendRedirect(tokens.get(stdoutRedirect));
 
-                try (java.io.PrintWriter writer = new java.io.PrintWriter(fileName)) {
+                try (java.io.PrintWriter writer = new java.io.PrintWriter(new java.io.FileWriter(fileName, append))) {
                   writer.println(output);
                 }
               }
@@ -123,12 +124,17 @@ public class Main {
                 if (stdoutRedirect != -1) {
 
                 String outputFile = parts.get(stdoutRedirect + 1);
+                boolean append = isAppendRedirect(parts.get(stdoutRedirect));
 
                 List<String> commandParts = new ArrayList<>(parts.subList(0, stdoutRedirect));
 
                 pb = new ProcessBuilder(commandParts);
 
-                pb.redirectOutput(new File(outputFile));
+                if (append) {
+                  pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(outputFile)));
+                } else {
+                  pb.redirectOutput(new File(outputFile));
+                }
                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                 }
                 else if (stderrRedirect != -1) {
@@ -249,6 +255,23 @@ public class Main {
         if (!inSingleQuote
                 && !inDoubleQuote
                 && c == '1'
+                && i + 2 < input.length()
+                && input.charAt(i + 1) == '>'
+                && input.charAt(i + 2) == '>') {
+
+            if (current.length() > 0) {
+                tokens.add(current.toString());
+                current.setLength(0);
+            }
+
+            tokens.add("1>>");
+            i += 2;
+            continue;
+        }
+
+        if (!inSingleQuote
+                && !inDoubleQuote
+                && c == '1'
                 && i + 1 < input.length()
                 && input.charAt(i + 1) == '>') {
 
@@ -258,6 +281,22 @@ public class Main {
             }
 
             tokens.add("1>");
+            i++;
+            continue;
+        }
+
+        if (!inSingleQuote
+                && !inDoubleQuote
+                && c == '>'
+                && i + 1 < input.length()
+                && input.charAt(i + 1) == '>') {
+
+            if (current.length() > 0) {
+                tokens.add(current.toString());
+                current.setLength(0);
+            }
+
+            tokens.add(">>");
             i++;
             continue;
         }
@@ -287,7 +326,7 @@ public class Main {
     for (int i = 0; i < parts.size(); i++) {
         String token = parts.get(i);
 
-        if (token.equals(">") || token.equals("1>")) {
+        if (token.equals(">") || token.equals("1>") || token.equals(">>") || token.equals("1>>")) {
             return i;
         }
     }
@@ -300,5 +339,8 @@ public class Main {
         }
     }
     return -1;
+  }
+  private static boolean isAppendRedirect(String token) {
+    return token.equals(">>") || token.equals("1>>");
   }
 }

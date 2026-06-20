@@ -145,7 +145,15 @@ public class Main {
 
                 pb = new ProcessBuilder(commandParts);
 
+               boolean append = parts.get(stderrRedirect).equals("2>>");
+
+              if (append) {
+                pb.redirectError(
+                ProcessBuilder.Redirect.appendTo(new File(errorFile)));
+              } 
+              else {
                 pb.redirectError(new File(errorFile));
+              } 
                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 }
                 else {
@@ -241,6 +249,22 @@ public class Main {
 
             continue;
         }
+        if (!inSingleQuote
+        && !inDoubleQuote
+        && c == '2'
+        && i + 2 < input.length()
+        && input.charAt(i + 1) == '>'
+        && input.charAt(i + 2) == '>') {
+
+    if (current.length() > 0) {
+        tokens.add(current.toString());
+        current.setLength(0);
+    }
+
+    tokens.add("2>>");
+    i += 2;
+    continue;
+}
         if (!inSingleQuote && !inDoubleQuote && c == '2' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
           if (current.length() > 0) {
             tokens.add(current.toString());
@@ -334,7 +358,7 @@ public class Main {
   }
   private static int findStderrRedirect(List<String> parts) {
     for (int i = 0; i < parts.size(); i++) {
-        if (parts.get(i).equals("2>")) {
+        if (parts.get(i).equals("2>") || parts.get(i),equals("2>>")) {
             return i;
         }
     }
